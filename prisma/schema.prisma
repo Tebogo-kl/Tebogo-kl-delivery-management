@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DeliveryStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_DELIVERY
+  OFF_DUTY
+}
+
+enum VehicleType {
+  BIKE
+  CAR
+  VAN
+  TRUCK
+}
+
+model Customer {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  phone     String
+  address   String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deliveries Delivery[]
+}
+
+model Driver {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  phone       String
+  vehicleType VehicleType  @default(CAR)
+  licensePlate String
+  status      DriverStatus @default(AVAILABLE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deliveries  Delivery[]
+}
+
+model Delivery {
+  id             String           @id @default(cuid())
+  trackingNumber String           @unique
+  status         DeliveryStatus   @default(PENDING)
+  pickupAddress  String
+  dropoffAddress String
+  packageDetails String
+  weightKg       Float
+  notes          String?
+  scheduledFor   DateTime?
+  deliveredAt    DateTime?
+  customerId     String
+  customer       Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  driverId       String?
+  driver         Driver?          @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  events         DeliveryEvent[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status])
+  @@index([driverId])
+  @@index([customerId])
+}
+
+model DeliveryEvent {
+  id         String         @id @default(cuid())
+  deliveryId String
+  delivery   Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  status     DeliveryStatus
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([deliveryId])
+}
